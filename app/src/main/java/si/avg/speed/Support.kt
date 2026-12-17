@@ -41,6 +41,11 @@ object Settings {
         get() = p().getString("speed_mode", "measuring") ?: "measuring"
         set(v) { p().edit().putString("speed_mode", v).apply() }
 
+    /** Storitev ostane "pripravljena" v ozadju, da widget deluje tudi na zaklenjenem telefonu. */
+    var bgControl: Boolean
+        get() = p().getBoolean("bg_control", true)
+        set(v) { p().edit().putBoolean("bg_control", v).apply() }
+
     val imperial: Boolean get() = units == "imperial"
 }
 
@@ -79,6 +84,11 @@ object Tr {
         "speed_mode" to arrayOf("Current speed display", "Anzeige der aktuellen Geschwindigkeit", "Prikaz trenutne hitrosti", "Affichage de la vitesse actuelle", "Mostrar velocidad actual", "Visualizzazione velocità attuale"),
         "mode_always" to arrayOf("Always (while the app is open)", "Immer (solange die App geöffnet ist)", "Vedno (ko je aplikacija odprta)", "Toujours (tant que l'application est ouverte)", "Siempre (con la app abierta)", "Sempre (con l'app aperta)"),
         "mode_measuring" to arrayOf("Only while measuring", "Nur während der Messung", "Samo ko meritev teče", "Seulement pendant la mesure", "Solo mientras se mide", "Solo durante la misurazione"),
+        "bg_title" to arrayOf("Background control (widget)", "Hintergrundsteuerung (Widget)", "Upravljanje v ozadju (widget)", "Contrôle en arrière-plan (widget)", "Control en segundo plano (widget)", "Controllo in background (widget)"),
+        "bg_on" to arrayOf("On – keeps a notification so the widget works with a locked phone", "Ein – hält eine Benachrichtigung, damit das Widget bei gesperrtem Handy funktioniert", "Vklopljeno – ohrani obvestilo, da widget deluje tudi na zaklenjenem telefonu", "Activé – garde une notification pour que le widget fonctionne téléphone verrouillé", "Activado – mantiene una notificación para que el widget funcione con el teléfono bloqueado", "Attivo – mantiene una notifica così il widget funziona a telefono bloccato"),
+        "bg_off" to arrayOf("Off", "Aus", "Izklopljeno", "Désactivé", "Desactivado", "Disattivato"),
+        "ready" to arrayOf("Ready", "Bereit", "Pripravljen", "Prêt", "Listo", "Pronto"),
+        "exit" to arrayOf("Exit", "Beenden", "Izhod", "Quitter", "Salir", "Esci"),
         "notif" to arrayOf("Measuring speed", "Geschwindigkeit wird gemessen", "Merim hitrost", "Mesure de la vitesse", "Midiendo la velocidad", "Misurazione della velocità"),
         "car_permission" to arrayOf(
             "Open the app on your phone and allow location access.",

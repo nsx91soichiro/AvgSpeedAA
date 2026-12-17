@@ -64,10 +64,13 @@ class SpeedWidget : AppWidgetProvider() {
             )
         }
 
-        private fun openApp(ctx: Context): PendingIntent {
+        private fun openApp(ctx: Context, autostart: Boolean = false): PendingIntent {
             val i = Intent(ctx, MainActivity::class.java)
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (autostart) i.putExtra("autostart", true)
             return PendingIntent.getActivity(
-                ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                ctx, if (autostart) 3 else 0, i,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
 
@@ -111,10 +114,12 @@ class SpeedWidget : AppWidgetProvider() {
                 if (dark) R.drawable.btn_grey_dark else R.drawable.btn_grey_light
             )
 
-            // brez dovoljenja za lokacijo START odpre aplikacijo, da ga uporabnik odobri
+            // Če storitev ne teče (npr. po ponovnem zagonu telefona), START odpre aplikacijo
+            // in meritev tam sama steče. Sicer deluje neposredno iz widgeta.
             rv.setOnClickPendingIntent(
                 R.id.w_btn_toggle,
-                if (s.running || hasPermission(ctx)) broadcast(ctx, ACTION_TOGGLE, 1) else openApp(ctx)
+                if (s.running || TrackerService.alive) broadcast(ctx, ACTION_TOGGLE, 1)
+                else openApp(ctx, autostart = true)
             )
             rv.setOnClickPendingIntent(R.id.w_btn_reset, broadcast(ctx, ACTION_RESET, 2))
             rv.setOnClickPendingIntent(R.id.w_top, openApp(ctx))

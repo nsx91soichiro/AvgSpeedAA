@@ -2,6 +2,7 @@ package si.avg.speed
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -76,8 +77,25 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        TrackerService.arm(this)
+        if (intent?.getBooleanExtra("autostart", false) == true) {
+            intent.removeExtra("autostart")
+            if (hasLocationPermission() && !TrackerState.isRunning()) TrackerService.start(this)
+        }
         SpeedWidget.updateAll(this)
         handler.post(tick)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        TrackerService.arm(this)
     }
 
     override fun onPause() {
@@ -320,6 +338,18 @@ class MainActivity : Activity() {
                 listOf("measuring" to Tr.t("mode_measuring"), "always" to Tr.t("mode_always")),
                 Settings.speedMode
             ) { Settings.speedMode = it; render() },
+            params(MATCH, WRAP, top = 20)
+        )
+        root.addView(
+            section(
+                Tr.t("bg_title"),
+                listOf("on" to Tr.t("bg_on"), "off" to Tr.t("bg_off")),
+                if (Settings.bgControl) "on" else "off"
+            ) {
+                Settings.bgControl = (it == "on")
+                TrackerService.applyBg(this)
+                render()
+            },
             params(MATCH, WRAP, top = 20)
         )
         return sv
