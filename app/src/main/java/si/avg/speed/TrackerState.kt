@@ -2,7 +2,6 @@ package si.avg.speed
 
 import android.location.Location
 import android.os.SystemClock
-import java.util.Locale
 
 /** Skupno stanje meritve (telefon in avto uporabljata isto). */
 object TrackerState {
@@ -12,65 +11,77 @@ object TrackerState {
     private var accumulatedMs = 0L
     private var startedAt = 0L
     private var last: Location? = null
+    private var currentMps = 0f
+    private var lastFixAt = 0L
 
     data class Snapshot(
         val running: Boolean,
         val distanceKm: Double,
         val elapsedMs: Long,
-        val avgKmh: Double
-    ) {
-        fun avgText() = String.format(Locale.getDefault(), "%.1f km/h", avgKmh)
-        fun distText() = String.format(Locale.getDefault(), "%.2f km", distanceKm)
-        fun timeText(): String {
-            val s = elapsedMs / 1000
-            return String.format(Locale.getDefault(), "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+        val avgKmh: Double,
+        val currentKmh: Double
+    )
+
+    fun start() {
+        synchronized(lock) {
+            if (!running) {
+                running = true
+                startedAt = SystemClock.elapsedRealtime()
+                last = null
+            }
         }
     }
 
-    fun start() = synchronized(lock) {
-        if (!running) {
-            running = true
-            startedAt = SystemClock.elapsedRealtime()
+    fun stop() {
+        synchronized(lock) {
+            if (running) {
+                accumulatedMs += SystemClock.elapsedRealtime() - startedAt
+                running = false
+                last = null
+            }
+        }
+    }
+
+    /** Če meritev teče: ponastavi in nadaljuje. Če stoji: samo ponastavi. */
+    fun reset() {
+        synchronized(lock) {
+            distanceM = 0.0
+            accumulatedMs = 0L
             last = null
+            startedAt = if (running) SystemClock.elapsedRealtime() else 0L
         }
-    }
-
-    fun stop() = synchronized(lock) {
-        if (running) {
-            accumulatedMs += SystemClock.elapsedRealtime() - startedAt
-            running = false
-            last = null
-        }
-    }
-
-    fun reset() = synchronized(lock) {
-        running = false
-        distanceM = 0.0
-        accumulatedMs = 0L
-        startedAt = 0L
-        last = null
-    }
-
-    fun onLocation(loc: Location) = synchronized(lock) {
-        if (!running) return@synchronized
-        if (loc.hasAccuracy() && loc.accuracy > 30f) return@synchronized
-        val p = last
-        if (p != null) {
-            val d = p.distanceTo(loc)
-            // ko stojiš, GPS "šumi" - takrat razdalje ne štejemo
-            val moving = if (loc.hasSpeed()) loc.speed >= 0.8f else d >= 5f
-            if (moving) distanceM += d
-        }
-        last = loc
     }
 
     fun isRunning(): Boolean = synchronized(lock) { running }
 
+    fun onLocation(loc: Location) {
+        synchronized(lock) {
+            if (loc.hasAccuracy() && loc.accuracy > 30f) return
+            val p = last
+            var mps = if (loc.hasSpeed()) loc.speed else -1f
+            if (p != null) {
+                val d = p.distanceTo(loc)
+                if (mps < 0f) {
+                    val dt = (loc.elapsedRealtimeNanos - p.elapsedRealtimeNanos) / 1e9f
+                    mps = if (dt > 0f) d / dt else 0f
+                }
+                // razdaljo štejemo samo med merjenjem in ko se res premikaš (GPS "šumi" na mestu)
+                if (running && mps >= 0.8f) distanceM += d
+            }
+            currentMps = if (mps < 0f) 0f else mps
+            lastFixAt = SystemClock.elapsedRealtime()
+            last = loc
+        }
+    }
+
     fun snapshot(): Snapshot = synchronized(lock) {
-        val elapsed = accumulatedMs +
-            if (running) SystemClock.elapsedRealtime() - startedAt else 0L
+        val now = SystemClock.elapsedRealtime()
+        val elapsed = accumulatedMs + (if (running) now - startedAt else 0L)
         val km = distanceM / 1000.0
         val hours = elapsed / 3_600_000.0
-        Snapshot(running, km, elapsed, if (hours > 0) km / hours else 0.0)
+        val showCurrent = running || Settings.speedMode == "always"
+        val fresh = showCurrent && now - lastFixAt <= 3000
+        val cur = if (fresh && currentMps >= 0.5f) currentMps * 3.6 else 0.0
+        Snapshot(running, km, elapsed, if (hours > 0) km / hours else 0.0, cur)
     }
 }

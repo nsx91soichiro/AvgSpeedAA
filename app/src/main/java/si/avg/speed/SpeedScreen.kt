@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Pane
@@ -22,8 +23,10 @@ class SpeedScreen(carContext: CarContext) : Screen(carContext) {
 
     private val tick = object : Runnable {
         override fun run() {
+            syncFeed()
             val s = TrackerState.snapshot()
-            val key = "${s.avgText()}|${s.distText()}|${s.timeText()}|${s.running}"
+            val key = "${Fmt.speedInt(s.currentKmh)}|${Fmt.speed1(s.avgKmh)}|${Fmt.dist(s.distanceKm)}|" +
+                "${Fmt.time(s.elapsedMs)}|${s.running}|${Settings.lang}|${Settings.units}|${Settings.speedMode}|${hasPermission()}"
             if (key != lastKey) {
                 lastKey = key
                 invalidate()
@@ -33,6 +36,7 @@ class SpeedScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     init {
+        Settings.init(carContext)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 handler.post(tick)
@@ -40,47 +44,73 @@ class SpeedScreen(carContext: CarContext) : Screen(carContext) {
 
             override fun onStop(owner: LifecycleOwner) {
                 handler.removeCallbacks(tick)
+                LocationFeed.release("car")
             }
         })
+    }
+
+    /** Če je izbrano "vedno", GPS teče, dokler je zaslon v avtu prikazan. */
+    private fun syncFeed() {
+        if (Settings.speedMode == "always" && hasPermission()) LocationFeed.acquire(carContext, "car")
+        else LocationFeed.release("car")
     }
 
     private fun hasPermission() =
         carContext.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
+    private fun rowLimit(): Int = try {
+        carContext.getCarService(ConstraintManager::class.java)
+            .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_PANE)
+    } catch (e: Exception) {
+        2
+    }
+
     @Suppress("DEPRECATION")
     override fun onGetTemplate(): Template {
         if (!hasPermission()) {
-            return MessageTemplate.Builder("Odpri aplikacijo na telefonu in dovoli lokacijo.")
-                .setTitle("Povprečna hitrost")
+            return MessageTemplate.Builder(Tr.t("car_permission"))
+                .setTitle(Tr.t("title"))
                 .setHeaderAction(Action.APP_ICON)
                 .build()
         }
         val s = TrackerState.snapshot()
+        val u = Fmt.speedUnit()
+        val rows = listOf(
+            Row.Builder()
+                .setTitle("${Fmt.speedInt(s.currentKmh)} $u")
+                .addText(Tr.t("current"))
+                .build(),
+            Row.Builder()
+                .setTitle("${Fmt.speed1(s.avgKmh)} $u")
+                .addText(Tr.t("average"))
+                .build(),
+            Row.Builder()
+                .setTitle("${Fmt.dist(s.distanceKm)} ${Fmt.distUnit()}  ·  ${Fmt.time(s.elapsedMs)}")
+                .addText("${Tr.t("distance")}  ·  ${Tr.t("time")}")
+                .build()
+        )
         val pane = Pane.Builder()
-            .addRow(Row.Builder().setTitle(s.avgText()).addText("Povprečna hitrost").build())
-            .addRow(Row.Builder().setTitle(s.distText()).addText("Prevoženo").build())
-            .addRow(Row.Builder().setTitle(s.timeText()).addText("Čas").build())
-            .addAction(
-                Action.Builder()
-                    .setTitle(if (s.running) "STOP" else "START")
-                    .setOnClickListener {
-                        if (TrackerState.isRunning()) TrackerService.stop(carContext)
-                        else TrackerService.start(carContext)
-                        invalidate()
-                    }.build()
-            )
-            .addAction(
-                Action.Builder()
-                    .setTitle("RESET")
-                    .setOnClickListener {
-                        TrackerService.reset(carContext)
-                        invalidate()
-                    }.build()
-            )
-            .build()
-        return PaneTemplate.Builder(pane)
-            .setTitle("Povprečna hitrost")
+        rows.take(rowLimit().coerceAtLeast(1)).forEach { pane.addRow(it) }
+        pane.addAction(
+            Action.Builder()
+                .setTitle(Tr.t(if (s.running) "stop" else "start"))
+                .setOnClickListener {
+                    if (TrackerState.isRunning()) TrackerService.stop(carContext)
+                    else TrackerService.start(carContext)
+                    invalidate()
+                }.build()
+        )
+        pane.addAction(
+            Action.Builder()
+                .setTitle(Tr.t("reset"))
+                .setOnClickListener {
+                    TrackerService.reset(carContext)
+                    invalidate()
+                }.build()
+        )
+        return PaneTemplate.Builder(pane.build())
+            .setTitle(Tr.t("title"))
             .setHeaderAction(Action.APP_ICON)
             .build()
     }
