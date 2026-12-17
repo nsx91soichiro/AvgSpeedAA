@@ -76,6 +76,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        SpeedWidget.updateAll(this)
         handler.post(tick)
     }
 
@@ -162,6 +163,7 @@ class MainActivity : Activity() {
                 Configuration.UI_MODE_NIGHT_YES
         }
         pal = if (isDark) darkPal else lightPal
+        SpeedWidget.updateAll(this)
         window.statusBarColor = pal.bg
         window.navigationBarColor = pal.bg
         val lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR

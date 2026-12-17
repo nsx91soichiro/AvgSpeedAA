@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">AvgSpeedAA</string>
+    <string name="widget_desc">Average and current speed with START/STOP and RESET</string>
 </resources>
