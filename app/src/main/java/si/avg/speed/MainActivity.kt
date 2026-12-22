@@ -272,7 +272,13 @@ class MainActivity : Activity() {
         val b = button("", green, Color.WHITE, 68) { onStartStop() }
         btnStart = b
         root.addView(b)
-        root.addView(button(Tr.t("reset"), pal.card, pal.text, 56) { TrackerService.reset(this) })
+        var resetBtn: TextView? = null
+        resetBtn = button(Tr.t("reset"), pal.card, pal.text, 56) {
+            TrackerService.reset(this)
+            resetBtn?.background = ripple(Color.parseColor("#F5A524"), 18)
+            handler.postDelayed({ resetBtn?.background = ripple(pal.card, 18) }, 600)
+        }
+        root.addView(resetBtn)
 
         shownRunning = null
         updateMain()

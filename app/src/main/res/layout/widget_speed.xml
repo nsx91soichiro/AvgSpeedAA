@@ -5,83 +5,111 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_dark"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
 
+    <!-- zgornji del: trenutna (velika) + povprečna hitrost -->
     <LinearLayout
         android:id="@+id/w_top"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
+        android:layout_weight="6"
         android:orientation="horizontal">
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:layout_weight="3"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/w_cur_label"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="bottom|start"
                 android:maxLines="1"
                 android:text="Current speed"
-                android:textColor="#8B98A5"
-                android:textSize="11sp" />
+                android:textColor="#8B98A5" />
 
             <TextView
                 android:id="@+id/w_cur"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="4"
+                android:autoSizeMaxTextSize="160sp"
+                android:autoSizeMinTextSize="16sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center_vertical|start"
                 android:maxLines="1"
                 android:text="0 km/h"
                 android:textColor="#EEF2F6"
-                android:textSize="30sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:layout_marginStart="12dp"
+            android:layout_weight="2"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/w_avg_label"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="bottom|start"
                 android:maxLines="1"
                 android:text="Average"
-                android:textColor="#8B98A5"
-                android:textSize="11sp" />
+                android:textColor="#8B98A5" />
 
             <TextView
                 android:id="@+id/w_avg"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="3"
+                android:autoSizeMaxTextSize="100sp"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center_vertical|start"
                 android:maxLines="1"
                 android:text="0.0 km/h"
                 android:textColor="#EEF2F6"
-                android:textSize="22sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
+    <!-- razdalja + čas -->
     <TextView
         android:id="@+id/w_info"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.3"
+        android:autoSizeMaxTextSize="30sp"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center_vertical|start"
         android:maxLines="1"
         android:text="0.00 km  ·  0:00:00"
-        android:textColor="#8B98A5"
-        android:textSize="13sp" />
+        android:textColor="#8B98A5" />
 
+    <!-- gumbi -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginTop="8dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="2.6"
         android:orientation="horizontal">
 
         <TextView
@@ -89,26 +117,36 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="2"
+            android:autoSizeMaxTextSize="34sp"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
             android:background="@drawable/btn_green"
             android:gravity="center"
             android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="START"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/w_btn_reset"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
+            android:autoSizeMaxTextSize="28sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
             android:background="@drawable/btn_grey_dark"
             android:gravity="center"
             android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
             android:text="RESET"
             android:textColor="#EEF2F6"
-            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

@@ -10,6 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 
@@ -27,7 +30,16 @@ class SpeedWidget : AppWidgetProvider() {
                 if (TrackerState.isRunning()) TrackerService.stop(context)
                 else if (hasPermission(context)) TrackerService.start(context)
             }
-            ACTION_RESET -> TrackerService.reset(context)
+            ACTION_RESET -> {
+                // gumb za 0,7 s utripne oranžno, da vidiš, da je bil pritisnjen
+                flashUntil = SystemClock.elapsedRealtime() + FLASH_MS
+                val pending = goAsync()
+                TrackerService.reset(context)
+                Handler(Looper.getMainLooper()).postDelayed({
+                    updateAll(context)
+                    pending.finish()
+                }, FLASH_MS + 50)
+            }
         }
         super.onReceive(context, intent)
     }
@@ -35,6 +47,10 @@ class SpeedWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_TOGGLE = "si.avg.speed.WIDGET_TOGGLE"
         const val ACTION_RESET = "si.avg.speed.WIDGET_RESET"
+        private const val FLASH_MS = 700L
+
+        @Volatile
+        private var flashUntil = 0L
 
         private fun hasPermission(ctx: Context) =
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -108,10 +124,15 @@ class SpeedWidget : AppWidgetProvider() {
                 if (s.running) R.drawable.btn_red else R.drawable.btn_green
             )
             rv.setTextViewText(R.id.w_btn_reset, Tr.t("reset"))
-            rv.setTextColor(R.id.w_btn_reset, text)
+            val flashing = SystemClock.elapsedRealtime() < flashUntil
+            rv.setTextColor(R.id.w_btn_reset, if (flashing) Color.parseColor("#1A1A1A") else text)
             rv.setInt(
                 R.id.w_btn_reset, "setBackgroundResource",
-                if (dark) R.drawable.btn_grey_dark else R.drawable.btn_grey_light
+                when {
+                    flashing -> R.drawable.btn_flash
+                    dark -> R.drawable.btn_grey_dark
+                    else -> R.drawable.btn_grey_light
+                }
             )
 
             // Če storitev ne teče (npr. po ponovnem zagonu telefona), START odpre aplikacijo
